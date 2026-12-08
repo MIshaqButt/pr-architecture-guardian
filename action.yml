@@ -1,0 +1,34 @@
+name: "PR Architecture Guardian"
+description: "Audit Flutter/Dart & TypeScript Pull Requests for Clean Architecture violations, security leaks & performance traps."
+author: "Muhammad Ishaq Butt"
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  fail-on:
+    description: "Fail the workflow if findings reach this severity ('error' | 'warning' | 'none')"
+    required: false
+    default: "error"
+  post-comment:
+    description: "Post a Markdown review summary directly on the Pull Request ('true' | 'false')"
+    required: false
+    default: "true"
+  github-token:
+    description: "GitHub token used to post PR comments"
+    required: false
+    default: "${{ github.token }}"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run PR Architecture Guardian
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: |
+        git diff origin/${{ github.base_ref || 'main' }}...HEAD > /tmp/pr.diff || true
+        node "${{ github.action_path }}/src/cli.mjs" \
+          --diff /tmp/pr.diff \
+          --fail-on "${{ inputs.fail-on }}" \
+          ${{ inputs.post-comment == 'true' && '--post-comment' || '' }}
